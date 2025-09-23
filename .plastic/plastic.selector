@@ -1,0 +1,4 @@
+repository "InstaSpace-Alpha-U6 2025-09-23_16-31-28/InstaSpace-Alpha-U6@33262828113769@cloud"
+  path "/"
+    br "/main"
+    co "/main"
