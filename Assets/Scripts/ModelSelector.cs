@@ -23,6 +23,16 @@ namespace InstaSpace
     [Tooltip("Model prefabs available for selection (expect 5)")]
     public GameObject[] modelPrefabs = new GameObject[5];
 
+    [Header("Prefab Size Settings - Adjust in Unity Inspector")]
+    [Tooltip("Force PlacementManager to use prefab's original scale instead of preview scale")]
+    public bool forcePrefabOriginalScale = true;
+
+    [Tooltip("Scale multiplier applied to prefab's original size (only when forcePrefabOriginalScale is true)")]
+    public float prefabSizeMultiplier = 1.0f;
+
+    [Tooltip("Override preview scale in PlacementManager when selection changes")]
+    public bool overridePreviewScale = true;
+
     [Header("Input")]
     [Tooltip("Cooldown between thumbstick movements to prevent jitter")]
     public float joystickCooldown = 0.3f;
@@ -33,6 +43,14 @@ namespace InstaSpace
 
     void Start()
     {
+      // Configure PlacementManager to use prefab sizes if requested
+      if (placementManager != null && forcePrefabOriginalScale)
+      {
+        placementManager.usePrefabOriginalScale = true;
+        placementManager.prefabScaleMultiplier = prefabSizeMultiplier;
+        Debug.Log($"[ModelSelector] Configured PlacementManager to use prefab original scale with multiplier: {prefabSizeMultiplier}");
+      }
+
       if (panelUI) panelUI.UpdateSelection(_currentIndex);
       if (placementManager && modelPrefabs.Length > 0)
       {
@@ -189,8 +207,15 @@ namespace InstaSpace
         var selectedPrefab = modelPrefabs[_currentIndex];
         if (selectedPrefab != null)
         {
+          // Ensure PlacementManager uses prefab original scale if requested
+          if (forcePrefabOriginalScale && overridePreviewScale)
+          {
+            placementManager.usePrefabOriginalScale = true;
+            placementManager.prefabScaleMultiplier = prefabSizeMultiplier;
+          }
+
           placementManager.UpdatePreview(selectedPrefab);
-          Debug.Log($"[ModelSelector] Updated PlacementManager with prefab: {selectedPrefab.name}");
+          Debug.Log($"[ModelSelector] Updated PlacementManager with prefab: {selectedPrefab.name} (using original scale: {forcePrefabOriginalScale})");
         }
         else
         {

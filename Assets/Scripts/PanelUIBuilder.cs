@@ -20,14 +20,14 @@ namespace InstaSpace
     public Vector3 localOffset = new Vector3(0.02f, 0f, 0.04f);
 
     [Tooltip("Scale of the panel in world units.")]
-    public Vector3 panelScale = new Vector3(0.025f, 0.012f, 0.001f);
+    public Vector3 panelScale = new Vector3(0.0025f, 0.0012f, 0.0001f);
 
     [Header("Inspector Tuning")]
     [Tooltip("Controls how many world units make up a pixel; higher makes the UI appear smaller in world space.")]
     public float pixelsPerUnit = 100f;
 
     [Tooltip("Pixel size of the root panel. Adjust to make the panel physically larger/smaller in world space.")]
-    public Vector2 rootSize = new Vector2(200f, 80f);
+    public Vector2 rootSize = new Vector2(20f, 8f);
 
     [Header("Visuals")]
     public Color backgroundColor = new Color(0f, 0f, 0f, 0.6f);

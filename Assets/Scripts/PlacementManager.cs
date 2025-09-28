@@ -39,9 +39,15 @@ namespace InstaSpace
     public Object environmentRaycastManager; // placeholder in inspector when MRUK not present
 #endif
 
-    [Header("Preview Settings")]
-    [Tooltip("Scale applied to preview instances")]
-    public Vector3 previewScale = Vector3.one;
+    [Header("Preview Settings - Adjust in Unity Inspector")]
+    [Tooltip("Scale applied to preview instances. Set to Vector3.one to use prefab's original size.")]
+    public Vector3 previewScale = new Vector3(0.1f, 0.1f, 0.1f);
+
+    [Tooltip("Use prefab's original scale as base scale (ignores previewScale if true)")]
+    public bool usePrefabOriginalScale = true;
+
+    [Tooltip("Scale multiplier applied to prefab's original bounds (only used if usePrefabOriginalScale is true)")]
+    public float prefabScaleMultiplier = 1.0f;
 
     [Tooltip("Opacity for the preview material (0..1)")]
     [Range(0f, 1f)]
@@ -52,6 +58,16 @@ namespace InstaSpace
 
     [Tooltip("Small offset applied along the hit normal to avoid z-fighting (meters)")]
     public float previewOffset = 0.01f;
+
+    [Header("Automatic Collider Settings")]
+    [Tooltip("Auto-generate colliders for placed objects if they don't have any")]
+    public bool autoGenerateColliders = true;
+
+    [Tooltip("Use prefab bounds to calculate collider size (if false, uses fallback size)")]
+    public bool useRendererBoundsForColliders = true;
+
+    [Tooltip("Fallback collider size when prefab has no renderers or useRendererBoundsForColliders is false")]
+    public Vector3 fallbackColliderSize = new Vector3(1.0f, 1.0f, 1.0f);
 
     [Header("XR Input")]
     [Tooltip("XR Node used for the right-hand controller if not using Interaction SDK")]
@@ -313,7 +329,18 @@ namespace InstaSpace
       // Instantiate a copy for previewing (disable colliders and apply preview material)
       _currentPreview = Instantiate(_previewPrefabSource);
       _currentPreview.name = _previewPrefabSource.name + "_Preview";
-      _currentPreview.transform.localScale = previewScale;
+
+      // Set scale based on Inspector settings
+      if (usePrefabOriginalScale)
+      {
+        // Use prefab's original scale with optional multiplier
+        _currentPreview.transform.localScale = _previewPrefabSource.transform.localScale * prefabScaleMultiplier;
+      }
+      else
+      {
+        // Use Inspector-defined preview scale
+        _currentPreview.transform.localScale = previewScale;
+      }
 
       Debug.Log($"[PlacementManager] Created preview object: {_currentPreview.name}");
 
@@ -376,14 +403,49 @@ namespace InstaSpace
       GameObject go = Instantiate(_previewPrefabSource, _currentPreview.transform.position, _currentPreview.transform.rotation);
       go.transform.localScale = _currentPreview.transform.localScale;
 
-      // Ensure the placed object has colliders and rigidbody if desired
-      var cols = go.GetComponentsInChildren<Collider>(true);
-      if (cols.Length == 0)
+      // Ensure the placed object has colliders if desired
+      if (autoGenerateColliders)
       {
-        // Optionally add a default collider (e.g., BoxCollider on root)
-        var box = go.AddComponent<BoxCollider>();
-        // Approximate size
-        box.size = Vector3.one * 0.5f;
+        var cols = go.GetComponentsInChildren<Collider>(true);
+        if (cols.Length == 0)
+        {
+          // Generate collider based on prefab bounds or fallback size
+          var box = go.AddComponent<BoxCollider>();
+
+          if (useRendererBoundsForColliders)
+          {
+            // Calculate bounds from all renderers in the prefab
+            var renderers = go.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+              Bounds combinedBounds = renderers[0].bounds;
+              foreach (var renderer in renderers)
+              {
+                combinedBounds.Encapsulate(renderer.bounds);
+              }
+
+              // Convert world bounds to local bounds
+              Vector3 localSize = go.transform.InverseTransformVector(combinedBounds.size);
+              Vector3 localCenter = go.transform.InverseTransformPoint(combinedBounds.center);
+
+              box.size = localSize;
+              box.center = localCenter;
+              Debug.Log($"[PlacementManager] Auto-generated collider from renderer bounds: {localSize}");
+            }
+            else
+            {
+              // No renderers found, use fallback
+              box.size = fallbackColliderSize;
+              Debug.Log($"[PlacementManager] No renderers found, using fallback collider size: {fallbackColliderSize}");
+            }
+          }
+          else
+          {
+            // Use fallback size
+            box.size = fallbackColliderSize;
+            Debug.Log($"[PlacementManager] Using fallback collider size: {fallbackColliderSize}");
+          }
+        }
       }
 
       // Keep preview alive for continuous placement or destroy it

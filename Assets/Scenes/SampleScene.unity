@@ -2991,11 +2991,14 @@ MonoBehaviour:
   panelUI: {fileID: 451736570}
   placementManager: {fileID: 1280732390}
   modelPrefabs:
-  - {fileID: 2397133794821396362, guid: 6fb5d4513bd480b488146983a04da534, type: 3}
-  - {fileID: 2865556987981339672, guid: 73360c839accb744f9734ecc0e41f0fb, type: 3}
-  - {fileID: 8400185710564980169, guid: fe22913f1c784c6439df2d0200071987, type: 3}
-  - {fileID: 6624571180265872497, guid: d99a77f78770c51408d692626d7e381e, type: 3}
-  - {fileID: 8404545952038941484, guid: 200ba205b75039248b6936613ff71734, type: 3}
+  - {fileID: 8252795164273815604, guid: 99caa1283632a2d4690f7e4f85f77247, type: 3}
+  - {fileID: 7874714571190127926, guid: 8dbddaa1fd486e54ea9efd01acb2bc82, type: 3}
+  - {fileID: 5328711383819693234, guid: be39ec67d40c7694f999c79e0d455d7e, type: 3}
+  - {fileID: 6584735366899381918, guid: b596e6688ca07ac4495228a8c75fd386, type: 3}
+  - {fileID: 4735090128901839983, guid: 85c9232d2ddddfd4b8c9494f8b6ade68, type: 3}
+  forcePrefabOriginalScale: 1
+  prefabSizeMultiplier: 1
+  overridePreviewScale: 1
   joystickCooldown: 0.3
 --- !u!114 &451736570
 MonoBehaviour:
@@ -3010,15 +3013,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InstaSpace.PanelUIBuilder
   modelPrefabs:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  localOffset: {x: 0.015, y: 0, z: 0.03}
-  panelScale: {x: 0.02, y: 0.01, z: 0.001}
-  pixelsPerUnit: 100
-  rootSize: {x: 200, y: 80}
+  - {fileID: 8252795164273815604, guid: 99caa1283632a2d4690f7e4f85f77247, type: 3}
+  - {fileID: 7874714571190127926, guid: 8dbddaa1fd486e54ea9efd01acb2bc82, type: 3}
+  - {fileID: 5328711383819693234, guid: be39ec67d40c7694f999c79e0d455d7e, type: 3}
+  - {fileID: 6584735366899381918, guid: b596e6688ca07ac4495228a8c75fd386, type: 3}
+  - {fileID: 4735090128901839983, guid: 85c9232d2ddddfd4b8c9494f8b6ade68, type: 3}
+  localOffset: {x: 0.02, y: 0, z: 0.04}
+  panelScale: {x: 0.0025, y: 0.0012, z: 0.001}
+  pixelsPerUnit: 400
+  rootSize: {x: 20, y: 2}
   backgroundColor: {r: 0, g: 0, b: 0, a: 0.6}
   selectedColor: {r: 0.2, g: 0.6, b: 1, a: 0.9}
   unselectedColor: {r: 0.15, g: 0.15, b: 0.15, a: 0.6}
@@ -3311,7 +3314,7 @@ PrefabInstance:
       objectReference: {fileID: 776167307}
     - target: {fileID: 6593633850837054048, guid: 993a7abbb30564a439b9818cdc8d9fb4, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.53525
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6593633850837054048, guid: 993a7abbb30564a439b9818cdc8d9fb4, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3319,7 +3322,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6593633850837054048, guid: 993a7abbb30564a439b9818cdc8d9fb4, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.55132
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6593633850837054048, guid: 993a7abbb30564a439b9818cdc8d9fb4, type: 3}
       propertyPath: m_LocalRotation.w
@@ -7057,9 +7060,14 @@ MonoBehaviour:
   xrRayInteractor: {fileID: 0}
   environmentRaycastManager: {fileID: 0}
   previewScale: {x: 1, y: 1, z: 1}
+  usePrefabOriginalScale: 0
+  prefabScaleMultiplier: 1
   previewOpacity: 0.6
   previewRenderQueue: 3100
   previewOffset: 0.01
+  autoGenerateColliders: 1
+  useRendererBoundsForColliders: 1
+  fallbackColliderSize: {x: 0.5, y: 0.5, z: 0.5}
   rightHandNode: 5
 --- !u!114 &1280732391
 MonoBehaviour:
