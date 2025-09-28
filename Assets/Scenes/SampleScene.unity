@@ -3019,7 +3019,7 @@ MonoBehaviour:
   - {fileID: 6584735366899381918, guid: b596e6688ca07ac4495228a8c75fd386, type: 3}
   - {fileID: 4735090128901839983, guid: 85c9232d2ddddfd4b8c9494f8b6ade68, type: 3}
   localOffset: {x: 0.02, y: 0, z: 0.04}
-  panelScale: {x: 0.0025, y: 0.0012, z: 0.001}
+  panelScale: {x: 0.025, y: 0.012, z: 0.01}
   pixelsPerUnit: 400
   rootSize: {x: 20, y: 2}
   backgroundColor: {r: 0, g: 0, b: 0, a: 0.6}

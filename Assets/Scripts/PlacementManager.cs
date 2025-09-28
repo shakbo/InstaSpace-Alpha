@@ -2,6 +2,7 @@
 // Attach to: RightControllerAnchor (a Transform representing the right-hand controller pose)
 // Bind in Inspector: previewMaterial (optional), LayerMask for raycast, and references to RayVisualizer if used.
 // Responsibilities: manage preview GameObject, perform raycasting (MRUK preferred; Physics.Raycast fallback), and place final prefab on trigger.
+// Features: Floor-only placement detection, X/Z rotation locking (Y-axis horizontal rotation only) for upright object placement.
 
 using System.Collections;
 using System.Collections.Generic;
@@ -68,6 +69,18 @@ namespace InstaSpace
 
     [Tooltip("Fallback collider size when prefab has no renderers or useRendererBoundsForColliders is false")]
     public Vector3 fallbackColliderSize = new Vector3(1.0f, 1.0f, 1.0f);
+
+    [Header("Floor-Only Placement Settings")]
+    [Tooltip("Only allow placement on floor surfaces detected by MRUK")]
+    public bool floorOnlyPlacement = true;
+
+    [Tooltip("Minimum angle (in degrees) that a surface normal must point upward to be considered a floor")]
+    [Range(0f, 90f)]
+    public float floorAngleThreshold = 45f;
+
+    [Header("Rotation Lock Settings")]
+    [Tooltip("Lock X and Z axis rotation, only allow rotation around Y-axis (horizontal/yaw rotation)")]
+    public bool lockXZRotation = true;
 
     [Header("XR Input")]
     [Tooltip("XR Node used for the right-hand controller if not using Interaction SDK")]
@@ -160,9 +173,34 @@ namespace InstaSpace
         // Raycast against the environment depth
         if (environmentRaycastManager.Raycast(ray, out envHit))
         {
-          hit = true;
-          hitPosition = envHit.point;
-          hitNormal = envHit.normal;
+          // Check if floor-only placement is enabled
+          if (floorOnlyPlacement)
+          {
+            // Check if the surface is a floor by examining the normal
+            float upwardDot = Vector3.Dot(envHit.normal, Vector3.up);
+            float angleFromVertical = Mathf.Acos(upwardDot) * Mathf.Rad2Deg;
+            
+            // Only accept surfaces that are close to horizontal (floor-like)
+            if (angleFromVertical <= floorAngleThreshold)
+            {
+              hit = true;
+              hitPosition = envHit.point;
+              hitNormal = envHit.normal;
+              Debug.Log($"[PlacementManager] MRUK Floor surface detected: angle={angleFromVertical:F1}°, normal={envHit.normal}");
+            }
+            else
+            {
+              Debug.Log($"[PlacementManager] MRUK Surface rejected (not floor): angle={angleFromVertical:F1}°, normal={envHit.normal}");
+            }
+            // If not a floor surface, don't register as a hit
+          }
+          else
+          {
+            // Accept any surface if floor-only placement is disabled
+            hit = true;
+            hitPosition = envHit.point;
+            hitNormal = envHit.normal;
+          }
         }
         else
         {
@@ -215,9 +253,33 @@ namespace InstaSpace
 
         if (Physics.Raycast(ray, out hitInfo, 50f, placementMask))
         {
-          hit = true;
-          hitPosition = hitInfo.point;
-          hitNormal = hitInfo.normal;
+          // Check if floor-only placement is enabled
+          if (floorOnlyPlacement)
+          {
+            float upwardDot = Vector3.Dot(hitInfo.normal, Vector3.up);
+            float angleFromVertical = Mathf.Acos(upwardDot) * Mathf.Rad2Deg;
+
+            // Only accept surfaces that are close to horizontal (floor-like)
+            if (angleFromVertical <= floorAngleThreshold)
+            {
+              hit = true;
+              hitPosition = hitInfo.point;
+              hitNormal = hitInfo.normal;
+              Debug.Log($"[PlacementManager] Physics Floor surface detected: angle={angleFromVertical:F1}°, normal={hitInfo.normal}");
+            }
+            else
+            {
+              Debug.Log($"[PlacementManager] Physics Surface rejected (not floor): angle={angleFromVertical:F1}°, normal={hitInfo.normal}");
+            }
+            // If not a floor surface, don't register as a hit
+          }
+          else
+          {
+            // Accept any surface if floor-only placement is disabled
+            hit = true;
+            hitPosition = hitInfo.point;
+            hitNormal = hitInfo.normal;
+          }
         }
       }
 
@@ -228,8 +290,20 @@ namespace InstaSpace
           // Use hitPosition (which is set by all hit detection methods) instead of hitInfo.point
           // Apply a tiny offset along the hit normal to reduce coplanar z-fighting with environment geometry
           _currentPreview.transform.position = hitPosition + hitNormal * previewOffset;
-          // Orient to surface normal
-          _currentPreview.transform.rotation = Quaternion.FromToRotation(Vector3.up, hitNormal);
+
+          // Handle rotation based on lockXZRotation setting
+          if (lockXZRotation)
+          {
+            // Only allow Y-axis (horizontal/yaw) rotation, keep object upright
+            Vector3 forward = Vector3.ProjectOnPlane(rightController.forward, Vector3.up).normalized;
+            if (forward == Vector3.zero) forward = Vector3.forward; // Fallback if looking straight up/down
+            _currentPreview.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+          }
+          else
+          {
+            // Original behavior - orient to surface normal
+            _currentPreview.transform.rotation = Quaternion.FromToRotation(Vector3.up, hitNormal);
+          }
 
           // Make sure preview is visible
           _currentPreview.SetActive(true);
@@ -247,7 +321,18 @@ namespace InstaSpace
         if (_currentPreview != null && rightController != null)
         {
           _currentPreview.transform.position = rightController.position + rightController.forward * 1.5f;
-          _currentPreview.transform.rotation = rightController.rotation;
+
+          // Apply rotation locking even when no surface is hit
+          if (lockXZRotation)
+          {
+            Vector3 forward = Vector3.ProjectOnPlane(rightController.forward, Vector3.up).normalized;
+            if (forward == Vector3.zero) forward = Vector3.forward;
+            _currentPreview.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+          }
+          else
+          {
+            _currentPreview.transform.rotation = rightController.rotation;
+          }
 
           // Make sure preview is visible even when no hit
           _currentPreview.SetActive(true);
@@ -518,13 +603,30 @@ namespace InstaSpace
         // PlaceBox aligns the box and verifies fit; returns true if placement possible
         if (environmentRaycastManager.PlaceBox(ray, boxSize, up, out envHit))
         {
-          GameObject toPlace = prefabToPlace ?? _previewPrefabSource;
-          if (toPlace != null)
+          // Check if floor-only placement is enabled
+          bool isFloorSurface = true;
+          if (floorOnlyPlacement)
           {
-            var go = Instantiate(toPlace);
-            go.transform.SetPositionAndRotation(envHit.point, Quaternion.LookRotation(envHit.normal, up));
-            go.transform.localScale = Vector3.one; // keep prefab scale (or adjust as needed)
-            return go;
+            float upwardDot = Vector3.Dot(envHit.normal, Vector3.up);
+            float angleFromVertical = Mathf.Acos(upwardDot) * Mathf.Rad2Deg;
+            isFloorSurface = angleFromVertical <= floorAngleThreshold;
+          }
+          
+          if (isFloorSurface)
+          {
+            GameObject toPlace = prefabToPlace ?? _previewPrefabSource;
+            if (toPlace != null)
+            {
+              var go = Instantiate(toPlace);
+              go.transform.SetPositionAndRotation(envHit.point, Quaternion.LookRotation(envHit.normal, up));
+              go.transform.localScale = Vector3.one; // keep prefab scale (or adjust as needed)
+              return go;
+            }
+          }
+          else
+          {
+            Debug.Log("PlaceBox: surface is not a floor, placement rejected.");
+            return null;
           }
         }
         else
